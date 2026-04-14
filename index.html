@@ -1,0 +1,171 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  #app { min-height: 480px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3rem 1rem; }
+  #title-screen { display: flex; flex-direction: column; align-items: center; gap: 2rem; width: 100%; max-width: 420px; }
+  #live-screen { display: none; flex-direction: column; align-items: center; gap: 1.5rem; width: 100%; }
+  h1 { font-size: 52px; font-weight: 500; letter-spacing: -1px; color: var(--color-text-primary); font-family: var(--font-sans); }
+  h1 span { color: #378ADD; }
+  .subtitle { font-size: 13px; color: var(--color-text-secondary); letter-spacing: 0.08em; text-transform: uppercase; }
+  select { width: 100%; padding: 10px 14px; font-size: 15px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-primary); cursor: pointer; }
+  select:focus { outline: none; box-shadow: 0 0 0 2px #378ADD44; border-color: #378ADD; }
+  #enter-btn { width: 100%; padding: 11px; font-size: 15px; font-weight: 500; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-secondary); color: var(--color-text-secondary); cursor: not-allowed; transition: all 0.15s; }
+  #enter-btn.ready { background: #378ADD; color: #fff; border-color: #378ADD; cursor: pointer; }
+  #enter-btn.ready:hover { background: #185FA5; border-color: #185FA5; }
+  #status { font-size: 13px; color: var(--color-text-secondary); text-align: center; }
+  #status.error { color: #E24B4A; }
+  #status.ok { color: #1D9E75; }
+  #video-wrap { position: relative; width: 100%; border-radius: var(--border-radius-lg); overflow: hidden; border: 0.5px solid var(--color-border-tertiary); background: #000; aspect-ratio: 16/9; display: flex; align-items: center; justify-content: center; }
+  #video-wrap:fullscreen { border-radius: 0; border: none; aspect-ratio: unset; width: 100vw; height: 100vh; }
+  #video-wrap:fullscreen video { width: 100vw; height: 100vh; object-fit: contain; }
+  video { width: 100%; height: 100%; object-fit: contain; display: block; transform: scaleY(-1); }
+  #fs-btn { position: absolute; bottom: 10px; right: 10px; background: rgba(0,0,0,0.55); border: 0.5px solid rgba(255,255,255,0.2); color: #fff; border-radius: var(--border-radius-md); padding: 6px 10px; cursor: pointer; font-size: 13px; display: flex; align-items: center; gap: 6px; transition: background 0.15s; }
+  #fs-btn:hover { background: rgba(0,0,0,0.8); }
+  #fs-btn svg { width: 14px; height: 14px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #back-btn { font-size: 13px; color: var(--color-text-secondary); background: none; border: none; cursor: pointer; text-decoration: underline; padding: 4px; }
+  #back-btn:hover { color: var(--color-text-primary); }
+  .cam-label { font-size: 13px; color: var(--color-text-secondary); align-self: flex-start; }
+  .pill { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 12px; background: var(--color-background-info, #E6F1FB); color: var(--color-text-info, #185FA5); border: 0.5px solid var(--color-border-info, #B5D4F4); }
+</style>
+
+<div id="app">
+  <div id="title-screen">
+    <div style="text-align:center">
+      <div class="subtitle">The GOOAATT</div>
+      <h1>Wu<span>Loupe</span></h1>
+    </div>
+    <div style="width:100%">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+        <label class="cam-label" for="cam-select">Camera source</label>
+        <span id="cam-count" class="pill" style="display:none"></span>
+      </div>
+      <select id="cam-select">
+        <option value="">-- Waiting for permissions --</option>
+      </select>
+    </div>
+    <button id="enter-btn" disabled>Launch</button>
+    <div id="status">Requesting camera access…</div>
+  </div>
+
+  <div id="live-screen">
+    <div style="width:100%; max-width:640px; display:flex; flex-direction:column; gap:1rem;">
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <h1 style="font-size:22px;">Wu<span style="color:#378ADD">Loupe</span></h1>
+        <button id="back-btn">← Change camera</button>
+      </div>
+      <div id="video-wrap">
+        <video id="video" autoplay playsinline muted></video>
+        <button id="fs-btn" title="Fullscreen">
+          <svg id="fs-icon-expand" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+          <svg id="fs-icon-shrink" viewBox="0 0 24 24" style="display:none"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="10" y1="14" x2="3" y2="21"/><line x1="21" y1="3" x2="14" y2="10"/></svg>
+          <span id="fs-label">Fullscreen</span>
+        </button>
+      </div>
+      <div id="live-label" class="cam-label" style="text-align:center"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const sel = document.getElementById('cam-select');
+const btn = document.getElementById('enter-btn');
+const status = document.getElementById('status');
+const titleScreen = document.getElementById('title-screen');
+const liveScreen = document.getElementById('live-screen');
+const video = document.getElementById('video');
+const backBtn = document.getElementById('back-btn');
+const camCount = document.getElementById('cam-count');
+const fsBtn = document.getElementById('fs-btn');
+const fsIconExpand = document.getElementById('fs-icon-expand');
+const fsIconShrink = document.getElementById('fs-icon-shrink');
+const fsLabel = document.getElementById('fs-label');
+const videoWrap = document.getElementById('video-wrap');
+let currentStream = null;
+
+async function initCameras() {
+  try {
+    const probe = await navigator.mediaDevices.getUserMedia({ video: true });
+    probe.getTracks().forEach(t => t.stop());
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const cams = devices.filter(d => d.kind === 'videoinput');
+    sel.innerHTML = '';
+    if (cams.length === 0) {
+      sel.innerHTML = '<option value="">No cameras found</option>';
+      status.textContent = 'No cameras detected.';
+      status.className = 'error';
+      return;
+    }
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = `-- Select a camera (${cams.length} found) --`;
+    sel.appendChild(placeholder);
+    cams.forEach((cam, i) => {
+      const opt = document.createElement('option');
+      opt.value = cam.deviceId;
+      opt.textContent = cam.label || `Camera ${i + 1}`;
+      sel.appendChild(opt);
+    });
+    camCount.textContent = cams.length + (cams.length === 1 ? ' camera' : ' cameras');
+    camCount.style.display = 'inline-block';
+    status.textContent = 'Select a camera to continue.';
+    status.className = 'ok';
+  } catch (err) {
+    status.textContent = err.name === 'NotAllowedError'
+      ? 'Camera permission denied. Please allow access and reload.'
+      : 'Could not access cameras: ' + err.message;
+    status.className = 'error';
+    sel.innerHTML = '<option value="">Permission denied</option>';
+  }
+}
+
+sel.addEventListener('change', () => {
+  const ready = sel.value !== '';
+  btn.disabled = !ready;
+  btn.className = ready ? 'ready' : '';
+});
+
+btn.addEventListener('click', async () => {
+  if (!sel.value) return;
+  const label = sel.options[sel.selectedIndex].text;
+  try {
+    if (currentStream) currentStream.getTracks().forEach(t => t.stop());
+    currentStream = await navigator.mediaDevices.getUserMedia({
+      video: { deviceId: { exact: sel.value }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+    });
+    video.srcObject = currentStream;
+    document.getElementById('live-label').textContent = label;
+    titleScreen.style.display = 'none';
+    liveScreen.style.display = 'flex';
+  } catch (err) {
+    status.textContent = 'Failed to open camera: ' + err.message;
+    status.className = 'error';
+  }
+});
+
+backBtn.addEventListener('click', () => {
+  if (currentStream) currentStream.getTracks().forEach(t => t.stop());
+  video.srcObject = null;
+  liveScreen.style.display = 'none';
+  titleScreen.style.display = 'flex';
+  if (document.fullscreenElement) document.exitFullscreen();
+});
+
+fsBtn.addEventListener('click', () => {
+  if (!document.fullscreenElement) {
+    videoWrap.requestFullscreen().catch(err => {
+      alert('Fullscreen not available: ' + err.message);
+    });
+  } else {
+    document.exitFullscreen();
+  }
+});
+
+document.addEventListener('fullscreenchange', () => {
+  const isFs = !!document.fullscreenElement;
+  fsIconExpand.style.display = isFs ? 'none' : 'block';
+  fsIconShrink.style.display = isFs ? 'block' : 'none';
+  fsLabel.textContent = isFs ? 'Exit' : 'Fullscreen';
+});
+
+initCameras();
+</script>
